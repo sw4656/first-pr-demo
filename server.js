@@ -375,6 +375,46 @@ app.get('/api/accounts/:id/events', async (req, res) => {
 });
 
 /**
+ * POST /api/accounts/:id/events
+ * Add a user-authored note / activity log entry to a loan.
+ */
+app.post('/api/accounts/:id/events', async (req, res) => {
+  try {
+    const { description, performed_by_label } = req.body;
+    if (!description || !description.trim()) {
+      return res.status(400).json({ error: 'description is required' });
+    }
+    const [row] = await knex('loan_events').insert({
+      account_id: req.params.id,
+      event_type: 'note',
+      description: description.trim(),
+      performed_by_label: (performed_by_label || 'Servicer').slice(0, 255),
+      performed_at: new Date(),
+    }).returning('*');
+    res.status(201).json({ event: row });
+  } catch (err) {
+    console.error('[POST /events]', err.message);
+    res.status(500).json({ error: 'Failed to save note', detail: err.message });
+  }
+});
+
+/**
+ * DELETE /api/accounts/:id/events/:eid
+ * Remove a single note entry.
+ */
+app.delete('/api/accounts/:id/events/:eid', async (req, res) => {
+  try {
+    await knex('loan_events')
+      .where({ id: req.params.eid, account_id: req.params.id, event_type: 'note' })
+      .delete();
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[DELETE /events/:eid]', err.message);
+    res.status(500).json({ error: 'Failed to delete note', detail: err.message });
+  }
+});
+
+/**
  * GET /api/portfolio/summary
  * Delinquency bucket counts and total UPB — powers the dashboard strip.
  */
