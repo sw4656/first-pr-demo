@@ -280,8 +280,15 @@
           <td style="padding:8px 12px;font-family:Courier New,monospace;">${l.annual_rate ? parseFloat(l.annual_rate).toFixed(3)+'%' : '—'}</td>
           <td style="padding:8px 12px;font-family:Courier New,monospace;font-weight:bold;color:${sc(l.missed_payments||0)};">${l.missed_payments||0}</td>
           <td style="padding:8px 12px;font-size:11px;color:#6677AA;">${fmtD(l.updated_at)}</td>
+          <td style="padding:4px 8px;" onclick="event.stopPropagation()">
+            <button onclick="window._bridgeDeleteId('${l.id}','${(l.loan_number||'').replace(/'/g,'')}')"
+              style="padding:2px 7px;background:linear-gradient(180deg,#FFF0EE,#F4D8D4);border:1px solid #CC8888;color:#880000;font-size:10px;cursor:pointer;border-radius:3px;"
+              onmouseover="this.style.background='linear-gradient(180deg,#CC3333,#880000)';this.style.color='#FFF'"
+              onmouseout="this.style.background='linear-gradient(180deg,#FFF0EE,#F4D8D4)';this.style.color='#880000'"
+              title="Remove this loan">🗑</button>
+          </td>
         </tr>`).join('')
-      : `<tr><td colspan="7" style="padding:40px;text-align:center;color:#6677AA;">No loans saved yet.</td></tr>`;
+      : `<tr><td colspan="8" style="padding:40px;text-align:center;color:#6677AA;">No loans saved yet.</td></tr>`;
 
     const m = document.createElement('div');
     m.id = '_bridgePortModal';
@@ -311,7 +318,7 @@
           <table style="width:100%;border-collapse:collapse;font-size:12px;">
             <thead style="position:sticky;top:0;">
               <tr style="background:#F0F4F8;border-bottom:2px solid #C8DCFF;">
-                ${['Loan #','Borrower','Property','UPB','Rate','Missed','Updated']
+                ${['Loan #','Borrower','Property','UPB','Rate','Missed','Updated','']
                   .map(h=>`<th style="padding:7px 12px;text-align:left;font-size:10px;
                     font-weight:bold;color:#6677AA;text-transform:uppercase;
                     letter-spacing:.05em;white-space:nowrap;">${h}</th>`).join('')}
@@ -322,7 +329,7 @@
         </div>
         <div style="padding:8px 16px;border-top:1px solid #D0D8E8;font-size:10px;
                     color:#6677AA;text-align:center;flex-shrink:0;">
-          Click any row to open &bull; Data stored in Supabase PostgreSQL
+          Click any row to open &bull; 🗑 removes from portfolio (record retained) &bull; Data stored in Supabase PostgreSQL
         </div>
       </div>`;
     document.body.appendChild(m);
@@ -398,6 +405,30 @@
   window.acctBridgeLoad   = acctBridgeLoad;
   window._bridgeCurrentId = () => _currentId;
   window._bridgeLoadId    = id => { acctBridgeLoad(id); document.getElementById('_bridgePortModal')?.remove(); };
+  window._bridgeDeleteId  = async (id, loanNumber) => {
+    if (!confirm(`Remove loan ${loanNumber} from the portfolio?\n\nThis will hide the loan from the portfolio. The record is retained in the database and can be restored if needed.`)) return;
+    try {
+      const resp = await fetch(API_BASE + '/accounts/' + id, { method: 'DELETE' });
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        throw new Error(data.error || 'HTTP ' + resp.status);
+      }
+      // Remove the row from the modal table
+      const modal = document.getElementById('_bridgePortModal');
+      if (modal) {
+        const rows = modal.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+          if (row.innerHTML.includes(id)) row.remove();
+        });
+        // Update loan count in header
+        const remaining = modal.querySelectorAll('tbody tr').length;
+        const countEl = modal.querySelector('span span');
+        if (countEl) countEl.textContent = `${remaining} loan${remaining!==1?'s':''}`;
+      }
+    } catch (err) {
+      alert('Could not remove loan: ' + err.message);
+    }
+  };
 
   console.log('[bridge] WebNote Account Bridge loaded — API:', API_BASE);
 
