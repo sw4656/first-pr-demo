@@ -24,7 +24,7 @@
   const API_BASE = '/api';
 
   // How many milliseconds before a save request times out
-  const TIMEOUT_MS = 8000;
+  const TIMEOUT_MS = 20000;
 
   // ── STATE ────────────────────────────────────────────────────────
   let _currentId   = null;   // UUID of the loan currently open
@@ -180,7 +180,6 @@
       _populate(data.fields);
       _setLabel('Loaded ✓', '#1A5C2A');
       setTimeout(() => _setLabel('Saved', '#1A5C2A'), 2000);
-      // Load notes/activity log for this loan
       if (typeof window.fpNotesLoad === 'function') window.fpNotesLoad(id);
     } catch (err) {
       // Try localStorage backup
@@ -199,15 +198,16 @@
   }
 
   // ── NEW LOAN ─────────────────────────────────────────────────────
-  function acctBridgeNew() {
+  async function acctBridgeNew() {
     if (_currentId) {
       if (!confirm('Save current loan first?')) {
         if (!confirm('Discard changes?')) return;
       } else {
-        acctBridgeSave();
+        await acctBridgeSave();   // must complete before we clear _currentId
       }
     }
     _currentId = null;
+    if (typeof window.fpNotesRender === 'function') window.fpNotesRender([]);
     // Clear all fields
     document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el => {
       if (!el.id || el.id === 'amort-jump') return;
@@ -231,8 +231,6 @@
     if (srvBorrower) srvBorrower.textContent = '—';
     const svcBorrowerDisplay = document.getElementById('svc-borrower-display');
     if (svcBorrowerDisplay) svcBorrowerDisplay.textContent = '—';
-    // Clear notes panel
-    if (typeof window.fpNotesRender === 'function') window.fpNotesRender([]);
     // Clear loan= from URL
     const url = new URL(window.location.href);
     url.searchParams.delete('loan');
@@ -394,12 +392,12 @@
   setInterval(_checkHealth, 60000);
 
   // ── EXPOSE TO WINDOW ──────────────────────────────────────────────
-  window.acctBridgeSave    = acctBridgeSave;
-  window.acctBridgeNew     = acctBridgeNew;
-  window.acctBridgeOpen    = acctBridgeOpen;
-  window.acctBridgeLoad    = acctBridgeLoad;
-  window._bridgeLoadId     = id => { acctBridgeLoad(id); document.getElementById('_bridgePortModal')?.remove(); };
-  window._bridgeCurrentId  = () => _currentId;
+  window.acctBridgeSave   = acctBridgeSave;
+  window.acctBridgeNew    = acctBridgeNew;
+  window.acctBridgeOpen   = acctBridgeOpen;
+  window.acctBridgeLoad   = acctBridgeLoad;
+  window._bridgeCurrentId = () => _currentId;
+  window._bridgeLoadId    = id => { acctBridgeLoad(id); document.getElementById('_bridgePortModal')?.remove(); };
 
   console.log('[bridge] WebNote Account Bridge loaded — API:', API_BASE);
 
