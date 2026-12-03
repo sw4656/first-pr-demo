@@ -417,10 +417,7 @@
       const modal = document.getElementById('_bridgePortModal');
       if (modal) {
         const rows = modal.querySelectorAll('tbody tr');
-        rows.forEach(row => {
-          if (row.innerHTML.includes(id)) row.remove();
-        });
-        // Update loan count in header
+        rows.forEach(row => { if (row.innerHTML.includes(id)) row.remove(); });
         const remaining = modal.querySelectorAll('tbody tr').length;
         const countEl = modal.querySelector('span span');
         if (countEl) countEl.textContent = `${remaining} loan${remaining!==1?'s':''}`;
