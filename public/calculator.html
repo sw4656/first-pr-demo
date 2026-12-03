@@ -2718,8 +2718,8 @@ const MONTHS=12,GRACE=15,LATE_RATE=0.05;
 let DAYS_IN_YEAR=360;
 function r2(v){return Math.round((v+Number.EPSILON)*100)/100}
 function r4(v){return Math.round((v+Number.EPSILON)*10000)/10000}
-function fmt(v){return'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function fmt4(v){return'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})}
+function fmt(v){if(isNaN(v)||v===null||v===undefined)return'$0.00';return'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmt4(v){if(isNaN(v)||v===null||v===undefined)return'$0.0000';return'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})}
 function pct(a,b){return b>0?(a/b*100).toFixed(1)+'%':'—'}
 function fmtDate(d){if(!d)return'—';return(d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getDate().toString().padStart(2,'0')+'/'+d.getFullYear()}
 function fmtDateShort(d){if(!d)return'—';return(d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getFullYear()}
@@ -2993,9 +2993,10 @@ function calculate(){
   const _safeN = v => isNaN(v) ? 0 : v;
   const payoffAmt = r2(_safeN(bal) + _safeN(ledgerIntBal) + _safeN(ledgerLateBal)
                       + _safeN(ledgerAdvBal) + _safeN(ledgerDefrBal) + _safeN(payoffPdAccrual));
-  // Debug: log any NaN contributors to browser console
-  if(isNaN(bal)||isNaN(perDiem)||isNaN(ledgerIntBal)||isNaN(ledgerLateBal)||isNaN(ledgerAdvBal)||isNaN(ledgerDefrBal))
-    console.warn('[calc] NaN in payoff — bal:',bal,'perDiem:',perDiem,'ledgerInt:',ledgerIntBal,'ledgerLate:',ledgerLateBal,'ledgerAdv:',ledgerAdvBal,'ledgerDefr:',ledgerDefrBal,'DAYS_IN_YEAR:',DAYS_IN_YEAR);
+  // Debug: always log payoff calc so DevTools reveals root cause
+  console.log('[calc] payoff — bal:',bal,'ledgerInt:',ledgerIntBal,'ledgerLate:',ledgerLateBal,'ledgerAdv:',ledgerAdvBal,'ledgerDefr:',ledgerDefrBal,'pdAccrual:',payoffPdAccrual,'payoffAmt:',payoffAmt,'mc-balance.value:',gv('mc-balance')?.value);
+  if(isNaN(payoffAmt))
+    console.error('[calc] payoffAmt is NaN — see values above');
   sv('bal-payoff-display', fmt(payoffAmt));
 
   // Reduced payoff = payoff minus suspense
