@@ -216,8 +216,7 @@
       else el.value = '';
     });
     ['terms-pi-payment','bal-run-upb','bal-payoff-display',
-     'bal-per-diem-display','bal-red-payoff',
-     'bal-coll-to-dt','bal-all-collect'].forEach(id => {
+     'bal-per-diem-display','bal-red-payoff'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.textContent = '—';
     });
