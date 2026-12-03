@@ -785,7 +785,7 @@ button,input,select,textarea{font-family:Arial,sans-serif;font-size:12px;color:v
 
 /* ── STATUS / INFO STRIP — full-width below Property Info ── */
 /* ── ACTIVITY LOG / NOTES ── */
-.fp-notes-panel{border-top:2px solid var(--bd);border-bottom:2px solid var(--bd);background:#F0F4F8;flex-shrink:0;margin-top:6px;}
+.fp-notes-panel{border-top:2px solid var(--bd);background:#F0F4F8;flex-shrink:0;}
 .fp-notes-body{padding:6px 10px 8px;}
 .fp-notes-compose{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px;}
 .fp-notes-input{flex:1;font-size:11px;font-family:Arial,sans-serif;padding:4px 6px;
@@ -1987,7 +1987,7 @@ button,input,select,textarea{font-family:Arial,sans-serif;font-size:12px;color:v
   </div><!-- /fp-prop-section -->
   <!-- ══ ACTIVITY LOG / NOTES ══ -->
   <div class="fp-notes-panel" id="fp-notes-panel">
-    <div class="fp-panel-hdr" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding-right:10px;background:var(--bd);color:#FFF;font-size:10px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;">
+    <div class="fp-panel-hdr" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding-right:10px;">
       <span>Activity Log &amp; Notes</span>
       <span id="fp-notes-count" style="font-size:9px;font-weight:normal;opacity:.8;"></span>
     </div>
@@ -2988,8 +2988,14 @@ function calculate(){
   const ledgerAdvBal   = parseDollar('bal-advance-balance');
   const ledgerDefrBal  = parseDollar('bal-deferred-balance');
   const payoffPdDays   = parseInt(gv('date-pd-days')?.textContent)||days;
-  const payoffPdAccrual= r2(perDiem * payoffPdDays);
-  const payoffAmt      = r2(bal + ledgerIntBal + ledgerLateBal + ledgerAdvBal + ledgerDefrBal + payoffPdAccrual);
+  const payoffPdAccrual= r2((isNaN(perDiem)?0:perDiem) * payoffPdDays);
+  // Guard each term — NaN from any single field should not poison the whole payoff
+  const _safeN = v => isNaN(v) ? 0 : v;
+  const payoffAmt = r2(_safeN(bal) + _safeN(ledgerIntBal) + _safeN(ledgerLateBal)
+                      + _safeN(ledgerAdvBal) + _safeN(ledgerDefrBal) + _safeN(payoffPdAccrual));
+  // Debug: log any NaN contributors to browser console
+  if(isNaN(bal)||isNaN(perDiem)||isNaN(ledgerIntBal)||isNaN(ledgerLateBal)||isNaN(ledgerAdvBal)||isNaN(ledgerDefrBal))
+    console.warn('[calc] NaN in payoff — bal:',bal,'perDiem:',perDiem,'ledgerInt:',ledgerIntBal,'ledgerLate:',ledgerLateBal,'ledgerAdv:',ledgerAdvBal,'ledgerDefr:',ledgerDefrBal,'DAYS_IN_YEAR:',DAYS_IN_YEAR);
   sv('bal-payoff-display', fmt(payoffAmt));
 
   // Reduced payoff = payoff minus suspense
