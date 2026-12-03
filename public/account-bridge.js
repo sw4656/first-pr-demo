@@ -216,10 +216,15 @@
       else el.value = '';
     });
     ['terms-pi-payment','bal-run-upb','bal-payoff-display',
-     'bal-per-diem-display','bal-red-payoff'].forEach(id => {
+     'bal-per-diem-display','bal-red-payoff',
+     'bal-coll-to-dt','bal-all-collect'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.textContent = '—';
     });
+    // Reset loan-type dropdown to Conventional before calculate so panels hide correctly
+    const loanTypeEl = document.getElementById('mc-loan-type');
+    if (loanTypeEl) loanTypeEl.value = 'Conventional';
+    if (typeof _onLoanTypeChange === 'function') _onLoanTypeChange();
     if (typeof calculate === 'function') calculate();
     _labelUnsaved();
     // Clear borrower display in header (all display elements)
@@ -417,7 +422,10 @@
       const modal = document.getElementById('_bridgePortModal');
       if (modal) {
         const rows = modal.querySelectorAll('tbody tr');
-        rows.forEach(row => { if (row.innerHTML.includes(id)) row.remove(); });
+        rows.forEach(row => {
+          if (row.innerHTML.includes(id)) row.remove();
+        });
+        // Update loan count in header
         const remaining = modal.querySelectorAll('tbody tr').length;
         const countEl = modal.querySelector('span span');
         if (countEl) countEl.textContent = `${remaining} loan${remaining!==1?'s':''}`;
