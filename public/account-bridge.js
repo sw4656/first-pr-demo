@@ -98,17 +98,21 @@
           });
       }
     });
-    // Fire sync functions after populating
+    // Fire sync functions after populating.
+    // _onLoanTypeChange must come BEFORE calculate() so the correct loan-type
+    // panels are active when the schedule is built. calculate() runs last so
+    // its output (including bal-coll-to-dt / bal-all-collect) is never
+    // overwritten by a downstream call.
     setTimeout(() => {
+      if (typeof _onLoanTypeChange    === 'function') _onLoanTypeChange();
       if (typeof _syncBorrowerName    === 'function') _syncBorrowerName();
       if (typeof _syncCoBorrowerName  === 'function') _syncCoBorrowerName();
       if (typeof _syncPropertyAddress === 'function') _syncPropertyAddress();
       if (typeof _syncDisplayFields   === 'function') _syncDisplayFields();
-      if (typeof calculate            === 'function') calculate();
-      if (typeof calcReinstatement    === 'function') calcReinstatement();
       if (typeof initDollarFields     === 'function') initDollarFields();
       if (typeof _calcPropSummary     === 'function') _calcPropSummary();
-      if (typeof _onLoanTypeChange    === 'function') _onLoanTypeChange();
+      if (typeof calculate            === 'function') calculate();
+      if (typeof calcReinstatement    === 'function') calcReinstatement();
     }, 150);
   }
 
