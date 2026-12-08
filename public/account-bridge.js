@@ -76,6 +76,15 @@
   ]);
 
   function _populate(data) {
+    // Clear stale collected-to-date fields BEFORE populating a new loan.
+    // calculate() uses the global lastSchedule from the PREVIOUS loan, so
+    // these would otherwise show the prior loan's values until the new
+    // loan's schedule is built.
+    ['bal-coll-to-dt','bal-all-collect'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '—';
+    });
+
     Object.keys(data).forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -225,6 +234,12 @@
     if (loanTypeEl) loanTypeEl.value = 'Conventional';
     if (typeof _onLoanTypeChange === 'function') _onLoanTypeChange();
     if (typeof calculate === 'function') calculate();
+    // Clear collected-to-date fields AFTER calculate() — stale lastSchedule
+    // from the previously loaded loan would otherwise populate these on a blank form
+    ['bal-coll-to-dt','bal-all-collect'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '—';
+    });
     _labelUnsaved();
     // Clear borrower display in header (all display elements)
     const borrowerDisplay = document.getElementById('fp-borrower-display');
